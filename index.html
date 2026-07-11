@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyLibrary - Dashboard & Rak Novel Pribadi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Library untuk membaca file Word (.docx) otomatis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+        .sidebar { width: 260px; height: 100vh; position: fixed; left: 0; top: 0; background-color: #212529; color: #fff; z-index: 1000; padding-top: 20px; transition: all 0.3s; }
+        .sidebar .nav-link { color: #ced4da; padding: 12px 20px; display: flex; align-items: center; gap: 10px; border-radius: 0; transition: all 0.2s; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: #343a40; border-left: 4px solid #0d6efd; }
+        .main-content { margin-left: 260px; padding: 30px; min-height: 100vh; }
+        .cover-img { height: 160px; object-fit: cover; border-radius: 4px 4px 0 0; background-color: #e9ecef; }
+        .card-custom { border: none; border-radius: 8px; transition: transform 0.2s, box-shadow 0.2s; }
+        .card-custom:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.08)!important; }
+        .genre-badge { font-size: 0.75rem; padding: 4px 8px; border-radius: 20px; }
+        .stats-card { border: none; border-radius: 8px; background: white; padding: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .stats-icon { width: 48px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        @media (max-width: 991.98px) { .sidebar { left: -260px; } .sidebar.active { left: 0; } .main-content { margin-left: 0; } }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR DI SEBELAH KIRI -->
+    <div class="sidebar shadow" id="sidebar">
+        <div class="px-4 mb-4 d-flex align-items-center gap-2">
+            <i class="bi bi-book-half text-primary fs-3"></i>
+            <span class="fs-4 fw-bold">MyLibrary</span>
+        </div>
+        <hr class="text-secondary mx-3">
+        <div class="px-3 mb-3 text-muted small uppercase fw-bold">Menu Utama</div>
+        <nav class="nav flex-column">
+            <a class="nav-link active" href="#" onclick="switchTab('dashboard')"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+            <a class="nav-link" href="#" onclick="switchTab('koleksi')"><i class="bi bi-collection-play-fill"></i> Koleksi Novel</a>
+            <a class="nav-link" href="#" onclick="switchTab('genre')"><i class="bi bi-tags-fill"></i> Kelola Genre</a>
+        </nav>
+        <hr class="text-secondary mx-3 mt-4">
+        <div class="px-3 mb-2 text-muted small uppercase fw-bold">Sesi</div>
+        <div class="px-3">
+            <button class="btn btn-outline-danger w-100 btn-sm text-start" id="authBtn" onclick="toggleAuth()"><i class="bi bi-box-arrow-in-right me-1"></i> Login Akun</button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <!-- TOPBAR MOCKUP -->
+        <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded shadow-sm mb-4">
+            <button class="btn btn-outline-dark d-lg-none" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+            <h4 class="mb-0 fw-bold text-dark" id="pageTitle">Dashboard Ringkasan</h4>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-light text-dark p-2 border" id="userStatusBadge">Mode Tamu (Read-Only)</span>
+            </div>
+        </div>
+
+        <!-- SECTION 1: DASHBOARD RINGKASAN -->
+        <div id="section-dashboard">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="stats-card shadow-sm">
+                        <div><div class="text-muted small">Total Koleksi</div><h3 class="fw-bold mb-0" id="statTotal">3</h3></div>
+                        <div class="stats-icon bg-primary-subtle text-primary"><i class="bi bi-journal-bookmark"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card shadow-sm">
+                        <div><div class="text-muted small">Sedang Ditulis</div><h3 class="fw-bold mb-0" id="statOngoing">2</h3></div>
+                        <div class="stats-icon bg-warning-subtle text-warning"><i class="bi bi-pencil-square"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card shadow-sm">
+                        <div><div class="text-muted small">Total Genre</div><h3 class="fw-bold mb-0" id="statGenre">4</h3></div>
+                        <div class="stats-icon bg-success-subtle text-success"><i class="bi bi-tags"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-star me-2 text-warning"></i>Koleksi Terbaru</h5>
+                    <button class="btn btn-sm btn-primary" onclick="switchTab('koleksi')">Lihat Semua</button>
+                </div>
+                <div class="row g-3" id="latestNovelContainer">
+                    <!-- Dinamis terisi oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: KOLEKSI NOVEL -->
+        <div id="section-koleksi" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0">Semua Rak Koleksi</h5>
+                <button class="btn btn-primary btn-sm admin-only" onclick="openAddModal()" style="display: none;"><i class="bi bi-plus-lg me-1"></i> Tambah Novel</button>
+            </div>
+            
+            <!-- Filter Genre -->
+            <div class="mb-4 d-flex flex-wrap gap-2" id="filterGenreContainer">
+                <button class="btn btn-sm btn-dark" onclick="filterByGenre('All')">Semua Genre</button>
+            </div>
+
+            <div class="row g-3" id="fullNovelContainer">
+                <!-- Card Novel Berukuran Lebih Kecil Rapi -->
+            </div>
+        </div>
+
+        <!-- SECTION 3: KELOLA GENRE -->
+        <div id="section-genre" style="display: none;">
+            <div class="bg-white p-4 rounded shadow-sm" style="max-width: 600px;">
+                <h5 class="fw-bold mb-4">Daftar Genre yang Tersedia</h5>
+                <div class="input-group mb-3 admin-only" style="display: none;">
+                    <input type="text" id="newGenreInput" class="form-control" placeholder="Nama genre baru...">
+                    <button class="btn btn-primary" onclick="addGenre()">Tambah</button>
+                </div>
+                <ul class="list-group" id="genreListGroup">
+                    <!-- Dinamis -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADD/EDIT NOVEL -->
+    <div class="modal fade" id="novelModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalTitle">Tambah Koleksi Novel</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="novelId">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Judul Novel</label>
+                        <input type="text" id="novelTitleInput" class="form-control" placeholder="Masukkan judul...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Genre</label>
+                        <select id="novelGenreSelect" class="form-select"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Status</label>
+                        <select id="novelStatusSelect" class="form-select">
+                            <option value="On Going">On Going</option>
+                            <option value="Tamat">Tamat</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">URL Sampul/Cover</label>
+                        <input type="text" id="novelCoverInput" class="form-control" placeholder="https://images.unsplash.com/...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Sinopsis Singkat</label>
+                        <textarea id="novelSynopsisInput" class="form-control" rows="3" placeholder="Sinopsis cerita..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Unggah Naskah Cerita (File Word .docx)</label>
+                        <input type="file" id="novelWordInput" class="form-control" accept=".docx">
+                        <small class="text-muted" style="font-size: 11px;">*Pilih file naskah Word (.docx) milikmu untuk novel ini</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveNovel()">Simpan Karya</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LOGIN -->
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-shield-lock-fill text-primary display-4 mb-3"></i>
+                    <h5 class="fw-bold mb-3">Login Pemilik Akun</h5>
+                    <p class="text-muted small mb-4">Masuk untuk mengaktifkan fitur edit, hapus, dan tambah novel baru.</p>
+                    <div class="mb-3 text-start">
+                        <label class="form-label small fw-bold">Password Simulasi</label>
+                        <input type="password" id="loginPassword" class="form-control text-center" placeholder="Ketik bebas aja / admin">
+                    </div>
+                    <button class="btn btn-primary w-100 btn-sm mb-2" onclick="processLogin()">Masuk Sistem</button>
+                    <button class="btn btn-light w-100 btn-sm text-muted" data-bs-dismiss="modal">Kembali</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // DATA STATE UTAMA (Disimpan di localStorage biar tidak hilang pas di-refresh)
+        let defaultNovels = [
+            { id: 1, title: "Mad But In Love", genre: "Romancei", status: "Tamat", cover: "COVERNOVEL.jpeg", synopsis: "Sebuah cerita tentang dua orang yang tumbuh bersama, belajar dari kesalahan mereka, dan entah bagaimana selalu menemukan jalan untuk kembali", story: "" },
+            { id: 2, title: "Unsaid Since SMP", genre: "Misteri", status: "On Going", cover: "cover2.jpeg", synopsis: "We were a beautiful chapter, but I’m glad I kept it unsaid. Now, the rain is just rain, and your eyes are just eyes.", story: "" },
+            { id: 3, title: "Kepingan Memori Jingga", genre: "Romance", status: "Tamat", cover: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400", synopsis: "Catatan harian manis tentang mengejar impian dan janji masa sekolah yang terpatri nyata.", story: "" }
+        ];
+
+        let defaultGenres = ["Fantasi", "Misteri", "Romance", "Drama"];
+        
+        let novels = JSON.parse(localStorage.getItem('novels')) || defaultNovels;
+        let genres = JSON.parse(localStorage.getItem('genres')) || defaultGenres;
+        let isAdmin = JSON.parse(localStorage.getItem('isAdmin')) || false;
+
+        let activeGenreFilter = 'All';
+        let novelModalObj, loginModalObj;
+
+        window.onload = function() {
+            novelModalObj = new bootstrap.Modal(document.getElementById('novelModal'));
+            loginModalObj = new bootstrap.Modal(document.getElementById('loginModal'));
+            updateAuthUI();
+            renderAll();
+        };
+
+        function saveData() {
+            localStorage.setItem('novels', JSON.stringify(novels));
+            localStorage.setItem('genres', JSON.stringify(genres));
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        function switchTab(tabName) {
+            document.getElementById('section-dashboard').style.display = tabName === 'dashboard' ? 'block' : 'none';
+            document.getElementById('section-koleksi').style.display = tabName === 'koleksi' ? 'block' : 'none';
+            document.getElementById('section-genre').style.display = tabName === 'genre' ? 'block' : 'none';
+            
+            const links = document.querySelectorAll('.sidebar .nav-link');
+            links.forEach(link => link.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            const titles = { 'dashboard': 'Dashboard Ringkasan', 'koleksi': 'Koleksi Novel', 'genre': 'Manajemen Genre Novel' };
+            document.getElementById('pageTitle').innerText = titles[tabName];
+            document.getElementById('sidebar').classList.remove('active');
+        }
+
+        function toggleAuth() {
+            if (isAdmin) {
+                isAdmin = false;
+                localStorage.setItem('isAdmin', false);
+                updateAuthUI();
+                renderAll();
+            } else {
+                loginModalObj.show();
+            }
+        }
+
+        function processLogin() {
+            isAdmin = true;
+            localStorage.setItem('isAdmin', true);
+            loginModalObj.hide();
+            updateAuthUI();
+            renderAll();
+        }
+
+        function updateAuthUI() {
+            const authBtn = document.getElementById('authBtn');
+            const statusBadge = document.getElementById('userStatusBadge');
+            const adminElements = document.querySelectorAll('.admin-only');
+
+            if (isAdmin) {
+                authBtn.innerHTML = '<i class="bi bi-box-arrow-left me-1"></i> Logout';
+                authBtn.className = "btn btn-danger w-100 btn-sm text-start";
+                statusBadge.innerText = "Mode Penulis (Akses Edit Aktif)";
+                statusBadge.className = "badge bg-primary p-2";
+                adminElements.forEach(el => el.style.setProperty('display', 'block', 'important'));
+            } else {
+                authBtn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> Login Akun';
+                authBtn.className = "btn btn-outline-primary w-100 btn-sm text-start";
+                statusBadge.innerText = "Mode Tamu (Read-Only)";
+                statusBadge.className = "badge bg-light text-dark p-2 border";
+                adminElements.forEach(el => el.style.setProperty('display', 'none', 'important'));
+            }
+        }
+
+        function renderAll() {
+            updateStats();
+            renderDashboardLatest();
+            renderKoleksiFull();
+            renderGenreSection();
+            populateGenreSelect();
+            renderGenreFilters();
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').innerText = novels.length;
+            document.getElementById('statOngoing').innerText = novels.filter(n => n.status === 'On Going').length;
+            document.getElementById('statGenre').innerText = genres.length;
+        }
+
+        function getBadgeClass(status) {
+            return status === 'Tamat' ? 'bg-secondary' : 'bg-success';
+        }
+
+        function renderDashboardLatest() {
+            const container = document.getElementById('latestNovelContainer');
+            container.innerHTML = '';
+            const latest = [...novels].reverse().slice(0, 3);
+            
+            if(latest.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-4 text-muted">Belum ada koleksi novel.</div>';
+                return;
+            }
+
+            latest.forEach(novel => {
+                container.innerHTML += createNovelCardHtml(novel);
+            });
+        }
+
+        function renderKoleksiFull() {
+            const container = document.getElementById('fullNovelContainer');
+            container.innerHTML = '';
+            
+            let filtered = novels;
+            if (activeGenreFilter !== 'All') {
+                filtered = novels.filter(n => n.genre === activeGenreFilter);
+            }
+
+            if(filtered.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-5 text-muted">Tidak ada novel dengan kriteria ini.</div>';
+                return;
+            }
+
+            filtered.forEach(novel => {
+                container.innerHTML += createNovelCardHtml(novel);
+            });
+        }
+
+        function createNovelCardHtml(novel) {
+            const editBtnHtml = isAdmin ? `<button class="btn btn-sm btn-light border text-primary px-2" onclick="openEditModal(${novel.id})"><i class="bi bi-pencil-square"></i></button>
+                                           <button class="btn btn-sm btn-light border text-danger px-2" onclick="deleteNovel(${novel.id})"><i class="bi bi-trash"></i></button>` : '';
+            return `
+                <div class="col-sm-6 col-md-4 col-xl-3">
+                    <div class="card h-100 shadow-sm card-custom">
+                        <img src="${novel.cover}" class="card-img-top cover-img" alt="Cover ${novel.title}" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400'">
+                        <div class="card-body d-flex flex-column p-3">
+                            <div class="d-flex gap-1 mb-2 flex-wrap">
+                                <span class="badge bg-primary-subtle text-primary genre-badge">${novel.genre}</span>
+                                <span class="badge ${getBadgeClass(novel.status)} genre-badge">${novel.status}</span>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1 text-truncate" title="${novel.title}">${novel.title}</h6>
+                            <p class="text-muted small flex-grow-1 mb-3" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height:1.4;">
+                                ${novel.synopsis}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center mt-auto gap-1">
+                                <button class="btn btn-xs btn-outline-dark btn-sm px-3 flex-grow-1" onclick="readNovel(${novel.id})">Baca</button>
+                                ${editBtnHtml}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGenreFilters() {
+            const container = document.getElementById('filterGenreContainer');
+            container.innerHTML = `<button class="btn btn-sm ${activeGenreFilter === 'All' ? 'btn-dark' : 'btn-outline-dark'}" onclick="filterByGenre('All')">Semua Genre</button>`;
+            genres.forEach(g => {
+                container.innerHTML += `<button class="btn btn-sm ${activeGenreFilter === g ? 'btn-dark' : 'btn-outline-dark'}" onclick="filterByGenre('${g}')">${g}</button>`;
+            });
+        }
+
+        function filterByGenre(genre) {
+            activeGenreFilter = genre;
+            renderGenreFilters();
+            renderKoleksiFull();
+        }
+
+        function renderGenreSection() {
+            const list = document.getElementById('genreListGroup');
+            list.innerHTML = '';
+            genres.forEach((g, index) => {
+                const deleteAction = isAdmin ? `<button class="btn btn-sm text-danger p-0" onclick="deleteGenre(${index})"><i class="bi bi-trash"></i></button>` : '';
+                list.innerHTML += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+                        <span><i class="bi bi-tag me-2 text-muted"></i>${g}</span>
+                        ${deleteAction}
+                    </li>
+                `;
+            });
+        }
+
+        function populateGenreSelect() {
+            const select = document.getElementById('novelGenreSelect');
+            select.innerHTML = '';
+            genres.forEach(g => {
+                select.innerHTML += `<option value="${g}">${g}</option>`;
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').innerText = "Tambah Koleksi Novel Baru";
+            document.getElementById('novelId').value = '';
+            document.getElementById('novelTitleInput').value = '';
+            document.getElementById('novelCoverInput').value = '';
+            document.getElementById('novelSynopsisInput').value = '';
+            document.getElementById('novelWordInput').value = '';
+            novelModalObj.show();
+        }
+
+        function openEditModal(id) {
+            const novel = novels.find(n => n.id === id);
+            if (!novel) return;
+
+            document.getElementById('modalTitle').innerText = "Edit Informasi Novel";
+            document.getElementById('novelId').value = novel.id;
+            document.getElementById('novelTitleInput').value = novel.title;
+            document.getElementById('novelGenreSelect').value = novel.genre;
+            document.getElementById('novelStatusSelect').value = novel.status;
+            document.getElementById('novelCoverInput').value = novel.cover;
+            document.getElementById('novelSynopsisInput').value = novel.synopsis;
+            document.getElementById('novelWordInput').value = '';
+            
+            novelModalObj.show();
+        }
+
+        function saveNovel() {
+            const id = document.getElementById('novelId').value;
+            const title = document.getElementById('novelTitleInput').value.trim();
+            const genre = document.getElementById('novelGenreSelect').value;
+            const status = document.getElementById('novelStatusSelect').value;
+            let cover = document.getElementById('novelCoverInput').value.trim();
+            const synopsis = document.getElementById('novelSynopsisInput').value.trim();
+            const fileInput = document.getElementById('novelWordInput');
+
+            if (!title || !synopsis) {
+                alert("Judul dan sinopsis wajib diisi!");
+                return;
+            }
+
+            if (!cover) {
+                cover = "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400";
+            }
+
+            const proceedSave = (storyContent) => {
+                if (id) {
+                    const index = novels.findIndex(n => n.id == id);
+                    if (index !== -1) {
+                        novels[index] = { 
+                            id: parseInt(id), title, genre, status, cover, synopsis,
+                            story: storyContent !== null ? storyContent : (novels[index].story || "")
+                        };
+                    }
+                } else {
+                    const newId = novels.length > 0 ? Math.max(...novels.map(n => n.id)) + 1 : 1;
+                    novels.push({ id: newId, title, genre, status, cover, synopsis, story: storyContent || "" });
+                }
+                saveData();
+                novelModalObj.hide();
+                renderAll();
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function (event) {
+                    let arrayBuffer = event.target.result;
+                    mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
+                        .then(function (result) {
+                            proceedSave(result.value);
+                        })
+                        .catch(function (err) {
+                            alert("Gagal membaca file Word: " + err);
+                        });
+                };
+                reader.readAsArrayBuffer(fileInput.files[0]);
+            } else {
+                proceedSave(null);
+            }
+        }
+
+        function deleteNovel(id) {
+            if (confirm("Apakah kamu yakin ingin menghapus novel ini dari koleksi?")) {
+                novels = novels.filter(n => n.id !== id);
+                saveData();
+                renderAll();
+            }
+        }
+
+        function addGenre() {
+            const input = document.getElementById('newGenreInput');
+            const newGenre = input.value.trim();
+            if(!newGenre) return;
+            
+            if(genres.includes(newGenre)) {
+                alert("Genre sudah ada!");
+                return;
+            }
+
+            genres.push(newGenre);
+            input.value = '';
+            saveData();
+            renderAll();
+        }
+
+        function deleteGenre(index) {
+            if(confirm(`Hapus genre "${genres[index]}"?`)) {
+                genres.splice(index, 1);
+                saveData();
+                renderAll();
+            }
+        }
+
+        function readNovel(id) {
+            const novel = novels.find(n => n.id === id);
+            if (!novel) return;
+            
+            const isiCerita = novel.story ? novel.story : "<p class='text-muted'>Maaf, naskah untuk novel ini belum diunggah atau masih kosong. Masuk ke 'Mode Penulis' lalu edit/tambah novel untuk mengunggah file Word (.docx) naskahmu.</p>";
+            
+            let readerDiv = document.createElement('div');
+            readerDiv.id = 'novelReaderOverlay';
+            readerDiv.style = 'position:fixed; top:0; left:0; width:100%; height:100vh; background:white; z-index:9999; overflow-y:auto; padding:30px;';
+            
+            readerDiv.innerHTML = `
+                <div style="max-width: 700px; margin: 0 auto; font-family: 'Georgia', serif; line-height: 1.8; font-size: 18px;">
+                    <button class="btn btn-sm btn-dark mb-4" onclick="document.getElementById('novelReaderOverlay').remove()" id="closeReaderBtn"><i class="bi bi-arrow-left"></i> Kembali ke Rak</button>
+                    <h1 style="font-family: 'Segoe UI', sans-serif; font-weight: bold; margin-bottom: 5px;">${novel.title}</h1>
+                    <p class="text-muted small" style="font-family: 'Segoe UI', sans-serif; margin-bottom: 30px;">Genre: ${novel.genre} | Status: ${novel.status}</p>
+                    <hr>
+                    <div style="color: #2b2b2b; margin-top: 30px; margin-bottom: 50px;">
+                        ${isiCerita}
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(readerDiv);
+            
+            setTimeout(() => {
+                document.getElementById('closeReaderBtn').focus();
+            }, 100);
+        }
+    </script>
+</body>
+</html>
